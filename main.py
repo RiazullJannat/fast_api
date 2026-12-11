@@ -9,25 +9,27 @@ from fastapi.responses import JSONResponse
 app = FastAPI()
 
 class Student(BaseModel):
-    name: str = Annotated[str, Field(..., description="The name of the student", example="John Doe")]
-    age: int = Annotated[int, Field(description="The age of the student", example=15)]
-    class_: str = Annotated[str, Field(..., alias="class", description="The class of the student", example="10th Grade")]
-    roll: int = Annotated[int, Field(..., description="The roll number of the student", example=23)]
-    math_marks: float = Annotated[float, Field(..., alias="Math marks", description="The Math marks of the student", example=85.5)]
-    english_marks: float = Annotated[float, Field(..., alias="English marks", description="The English marks of the student", example=90.0)]
-    science_marks: float = Annotated[float, Field(..., alias="Science marks", description="The Science marks of the student", example=88.0)]
-    phone: str = Annotated[str, Field(..., description="The phone number of the student", example="123-456-7890")]
+    id: Annotated[str, Field(..., description="Student id of the student",example="S001")]
+    name: Annotated[str, Field(..., description="Student name")]
+    age: Annotated[int, Field(..., gt=0,lt=100, description="age of the student",example="12")]
+    student_class: Annotated[int, Field(..., gt=0,lt=13)]
+    roll: Annotated[int, Field(..., gt=0,lt=101)]
+    Math_marks: Annotated[int, Field(..., gt=0,lt=101)]
+    English_marks: Annotated[int, Field(..., gt=0,lt=101)]
+    Science_marks: Annotated[int, Field(..., gt=0,lt=101)]
+    phone: Annotated[str, Field(...,example="01700000000")]
     
 # update student model to make all fields optional except for the id field
 class StudentUpdate(BaseModel):
-    name: str = Annotated[Optional[str], Field(default=None, description="The name of the student", example="John Doe")]
-    age: int = Annotated[Optional[int], Field(default=None, description="The age of the student", example=15)]
-    class_: str = Annotated[Optional[str], Field(default=None, alias="class", description="The class of the student", example="10th Grade")]
-    roll: int = Annotated[Optional[int], Field(default=None, description="The roll number of the student", example=23)]
-    math_marks: float = Annotated[Optional[float], Field(default=None, alias="Math marks", description="The Math marks of the student", example=85.5)]
-    english_marks: float = Annotated[Optional[float], Field(default=None, alias="English marks", description="The English marks of the student", example=90.0)]
-    science_marks: float = Annotated[Optional[float], Field(default=None, alias="Science marks", description="The Science marks of the student", example=88.0)]
-    phone: str = Annotated[Optional[str], Field(default=None, description="The phone number of the student", example="123-456-7890")]
+    name: Annotated[Optional[str], Field(default=None)]
+    age: Annotated[Optional[int], Field(default=None, gt=0, lt=100)]
+    student_class: Annotated[Optional[int], Field(default=None, gt=0, lt=13)]
+    roll: Annotated[Optional[int], Field(default=None, gt=0, lt=101)]
+    Math_marks: Annotated[Optional[int], Field(default=None, gt=0, lt=101)]
+    English_marks: Annotated[Optional[int], Field(default=None, gt=0, lt=101)]
+    Science_marks: Annotated[Optional[int], Field(default=None, gt=0, lt=101)]
+    phone: Annotated[Optional[str], Field(default=None)]
+
 
 def load_data():
     with open('students.json', 'r') as f:
