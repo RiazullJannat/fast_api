@@ -81,3 +81,12 @@ def update_student(student_id:str, student: StudentUpdate):
     data[student_id].update(student.model_dump(exclude_unset=True))
     save_data(data)
     return JSONResponse(status_code=200, content={"message": "Student updated successfully", "student_id": student_id})
+
+@app.delete("/students/{student_id}")
+def delete_student(student_id: str):
+    data = load_data()
+    if student_id not in data:
+        raise HTTPException(status_code=404, detail="Student not found")
+    del data[student_id]
+    save_data(data)
+    return JSONResponse(status_code=200, content={"message": "Student deleted successfully", "student_id": student_id})
