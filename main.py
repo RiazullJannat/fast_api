@@ -90,3 +90,5 @@ def delete_student(student_id: str):
     del data[student_id]
     save_data(data)
     return JSONResponse(status_code=200, content={"message": "Student deleted successfully", "student_id": student_id})
+
+
