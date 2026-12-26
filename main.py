@@ -5,6 +5,7 @@ import models
 from models import Todos
 from typing import Annotated, Optional
 from pydantic import BaseModel, Field
+from router import auth
 
 app = FastAPI()
 
@@ -22,6 +23,7 @@ class TodoUpdate(BaseModel):
 
 
 models.Base.metadata.create_all(bind=engine)
+app.include_router(auth.router)
 
 def get_db():
     db = SessionLocal()
