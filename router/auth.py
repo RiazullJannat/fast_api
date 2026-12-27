@@ -6,7 +6,14 @@ from models import User
 from passlib.context import CryptContext
 from database import SessionLocal
 from sqlalchemy.orm import Session
+from jose import jwt
+from datetime import timedelta, datetime, timezone
+from fastapi.security import OAuth2PasswordBearer
 
+SECRET_KEY = "52b4a019680ea0874c74b70ef33f71fba30b8071e084ec52e213764e5f44b1a0"
+ALGORITHM = "HS256"
+
+OAuth2_bearer = OAuth2PasswordBearer(tokenUrl="login")
 
 router = APIRouter()
 
@@ -31,6 +38,20 @@ def authenticate_user(db: Session, email: str, password: str):
     if not bcrypt_context.verify(password, user.hashed_password):
         return False
     return user
+
+def create_access_token(username:str, user_id:int, expires_delta: timedelta ):
+    encode = {"sub":username, "id":user_id}
+    expires = datetime.now(timezone.utc) + expires_delta
+    encode.update({"exp":expires})
+    return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
+
+def get_current_user(token:Annotated[str, Depends(OAuth2_bearer)]):
+    payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    username: str = payload.get("sub")
+    user_id: int = payload.get("id")
+    if username is None or user_id is None:
+        raise HTTPException(status_code=401, detail="Invalid token")
+    return {"username": username, "id": user_id}
 
 def get_db():
     db = SessionLocal()
@@ -64,4 +85,5 @@ def login_endpoint(request: LoginRequest, db: db_dependency):
     return {
         "message": "Login successful",
         "data": {"id": user.id, "username": user.username, "email": user.email, "role": user.role},
+        "access_token": create_access_token(user.username, user.id, timedelta(minutes=30)) 
     }
