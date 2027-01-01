@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import Depends, APIRouter
+from fastapi import Depends, APIRouter, HTTPException, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from models import User
@@ -8,12 +8,13 @@ from database import SessionLocal
 from sqlalchemy.orm import Session
 from jose import jwt
 from datetime import timedelta, datetime, timezone
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from models import UserRole
 
 SECRET_KEY = "52b4a019680ea0874c74b70ef33f71fba30b8071e084ec52e213764e5f44b1a0"
 ALGORITHM = "HS256"
 
-OAuth2_bearer = OAuth2PasswordBearer(tokenUrl="login")
+OAuth2_bearer = OAuth2PasswordBearer(tokenUrl="token")
 
 router = APIRouter()
 
@@ -39,8 +40,8 @@ def authenticate_user(db: Session, email: str, password: str):
         return False
     return user
 
-def create_access_token(username:str, user_id:int, expires_delta: timedelta ):
-    encode = {"sub":username, "id":user_id}
+def create_access_token(username:str, user_id:int, role: UserRole, expires_delta: timedelta ):
+    encode = {"sub":username, "id":user_id, "role": role}
     expires = datetime.now(timezone.utc) + expires_delta
     encode.update({"exp":expires})
     return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -49,9 +50,10 @@ def get_current_user(token:Annotated[str, Depends(OAuth2_bearer)]):
     payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
     username: str = payload.get("sub")
     user_id: int = payload.get("id")
+    role: UserRole = payload.get("role")
     if username is None or user_id is None:
         raise HTTPException(status_code=401, detail="Invalid token")
-    return {"username": username, "id": user_id}
+    return {"username": username, "id": user_id, "role": role}
 
 def get_db():
     db = SessionLocal()
@@ -85,5 +87,17 @@ def login_endpoint(request: LoginRequest, db: db_dependency):
     return {
         "message": "Login successful",
         "data": {"id": user.id, "username": user.username, "email": user.email, "role": user.role},
-        "access_token": create_access_token(user.username, user.id, timedelta(minutes=30)) 
+        "access_token": create_access_token(user.username, user.id, user.role, timedelta(minutes=30)) 
     }
+    
+@router.post("/token")
+def swagger_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: db_dependency):
+    user = authenticate_user(db, form_data.username, form_data.password)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    token = create_access_token(user.username, user.id, user.role, timedelta(minutes=30))
+    return {"access_token": token, "token_type": "bearer"}
