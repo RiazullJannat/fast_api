@@ -28,3 +28,4 @@ class User(Base):
     hashed_password = Column(String(255))
     is_active = Column(Boolean, default=True)
     role = Column(Enum(UserRole), default=UserRole.user, nullable=False)
+    phone_number = Column(String(20), nullable=True)  # New column for phone number

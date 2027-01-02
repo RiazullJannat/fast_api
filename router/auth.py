@@ -1,7 +1,7 @@
 from typing import Annotated
 from fastapi import Depends, APIRouter, HTTPException, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from models import User
 from passlib.context import CryptContext
 from database import SessionLocal
@@ -10,6 +10,7 @@ from jose import jwt
 from datetime import timedelta, datetime, timezone
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from models import UserRole
+from typing import Optional
 
 SECRET_KEY = "52b4a019680ea0874c74b70ef33f71fba30b8071e084ec52e213764e5f44b1a0"
 ALGORITHM = "HS256"
@@ -25,7 +26,11 @@ class RegisterRequest(BaseModel):
     username: str
     email: str
     password: str
+    phone_number: str | None = None  # Optional phone number field
 
+class updateRequest(BaseModel):
+    username: Optional[str] = Field(default=None, description="Optional username of the user")
+    phone_number: Optional[str] = Field(default=None, max_length=20, description="Optional phone number of the user")
 
 class LoginRequest(BaseModel):
     email: str
@@ -63,6 +68,7 @@ def get_db():
         db.close()
 
 db_dependency = Annotated[Session, Depends(get_db)]
+user_dependency = Annotated[dict, Depends(get_current_user)]
 
 @router.post("/register")
 def register_endpoint(request: RegisterRequest, db: db_dependency):
@@ -71,7 +77,8 @@ def register_endpoint(request: RegisterRequest, db: db_dependency):
         email=request.email,
         hashed_password=bcrypt_context.hash(request.password),  # Hash the password before storing it
         role="user",  # Default role for new users
-        is_active=True  # Set the user as active by default
+        is_active=True,  # Set the user as active by default
+        phone_number=request.phone_number  # Store the phone number if provided
     )
     db.add(user_model)
     db.commit()
@@ -101,3 +108,15 @@ def swagger_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db
         )
     token = create_access_token(user.username, user.id, user.role, timedelta(minutes=30))
     return {"access_token": token, "token_type": "bearer"}
+
+@router.put("/update-me")
+def update_me(user: user_dependency,db: db_dependency, request: updateRequest):
+    if not user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    data = db.query(User).filter(User.id == user.get("id")).first()
+    
+    for key, value in request.model_dump(exclude_unset=True).items():
+        setattr(data, key, value)
+    db.commit() 
+    db.refresh(data)
+    return {"message": "User updated successfully", "user": data}
